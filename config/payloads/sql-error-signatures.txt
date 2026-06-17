@@ -1,0 +1,32 @@
+# Database error fragments that indicate input reached the SQL engine.
+# Mirrors SQL_ERROR_SIGNATURES in src/webpentest/modules/sqli.py.
+# Matching is case-insensitive substring.
+
+# SQLite (OWASP Juice Shop uses SQLite)
+SQLITE_ERROR
+sqlite3.OperationalError
+unrecognized token
+no such column
+
+# MySQL / MariaDB
+You have an error in your SQL syntax
+Warning: mysql
+mysql_fetch
+
+# PostgreSQL
+org.postgresql.util.PSQLException
+pg_query
+psql:
+
+# Microsoft SQL Server
+Unclosed quotation mark
+Microsoft ODBC
+ODBC SQL Server Driver
+
+# Oracle
+ORA-00933
+ORA-01756
+
+# Generic
+SQL syntax
+syntax error

@@ -1,0 +1,175 @@
+{
+  "target_url": "http://127.0.0.1:62071",
+  "started_at": "2026-06-12T20:34:57Z",
+  "finished_at": "2026-06-12T20:34:58Z",
+  "modules_run": [
+    "sqli",
+    "xss",
+    "csrf",
+    "headers"
+  ],
+  "requests_sent": 67,
+  "summary": {
+    "Informational": 1,
+    "Low": 2,
+    "Medium": 3,
+    "High": 1,
+    "Critical": 2
+  },
+  "findings": [
+    {
+      "module": "sqli",
+      "name": "Error-based SQL Injection",
+      "severity": "Critical",
+      "confidence": "Firm",
+      "endpoint": "GET /rest/products/search?q=",
+      "description": "User input in the 'q' parameter is concatenated into a SQL query. A breaking payload produced a database error in the response (matched: 'sqlite_error'), confirming the input reaches the query engine unsanitized. An attacker can read or modify arbitrary database contents.",
+      "remediation": "Use parameterized queries / prepared statements for every database call. Never build SQL by string concatenation. Add an allow-list input validation layer and ensure DB errors are not returned to clients.",
+      "owasp": "A03:2021 – Injection",
+      "cwe": "CWE-89",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/rest/products/search?q='",
+        "payload": "'",
+        "detail": "Response contained SQL error fragment: 'sqlite_error'",
+        "response_snippet": "SQLITE_ERROR: unrecognized token: \"'\""
+      }
+    },
+    {
+      "module": "sqli",
+      "name": "SQL Injection authentication bypass",
+      "severity": "Critical",
+      "confidence": "Certain",
+      "endpoint": "POST /rest/user/login",
+      "description": "The login endpoint is vulnerable to SQL injection. A tautology payload in the 'email' field bypassed authentication and returned a valid session/token without valid credentials. An attacker can log in as any user, including administrators.",
+      "remediation": "Authenticate using parameterized queries and a constant-time password hash comparison (bcrypt/argon2). The credential lookup must bind the username as a parameter, never interpolate it into the SQL string.",
+      "owasp": "A03:2021 – Injection",
+      "cwe": "CWE-89",
+      "evidence": {
+        "request_line": "POST http://127.0.0.1:62071/rest/user/login",
+        "payload": "email=' OR 1=1--",
+        "detail": "Bogus credentials were rejected but the injection payload was accepted (HTTP 200).",
+        "response_snippet": "{\"authentication\": {\"token\": \"eyJFAKE.jwt.token\"}}"
+      }
+    },
+    {
+      "module": "xss",
+      "name": "Reflected Cross-Site Scripting (XSS)",
+      "severity": "High",
+      "confidence": "Firm",
+      "endpoint": "GET /search?q=",
+      "description": "Input in the 'q' parameter is reflected into the HTML response without output encoding. The injected script payload was returned verbatim, so an attacker can execute arbitrary JavaScript in a victim's browser (session theft, credential capture, defacement) via a crafted link.",
+      "remediation": "Contextually output-encode all user data when writing it into HTML (HTML-entity, attribute, JS, and URL encoding as appropriate). Prefer a templating engine with auto-escaping, and add a Content-Security-Policy as defense in depth.",
+      "owasp": "A03:2021 – Injection",
+      "cwe": "CWE-79",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/search?q=<script>alert('xssd9325c25')</script>",
+        "payload": "<script>alert('xssd9325c25')</script>",
+        "detail": "Payload reflected unencoded in an HTML response.",
+        "response_snippet": "<html><body><h1>Results for <script>alert('xssd9325c25')</script></h1></body></html>"
+      }
+    },
+    {
+      "module": "csrf",
+      "name": "CSRF: state-changing form without anti-CSRF token",
+      "severity": "Medium",
+      "confidence": "Firm",
+      "endpoint": "POST /profile/update",
+      "description": "The POST form on '/profile' (action '/profile/update') has no anti-CSRF token field. If the action relies only on the session cookie, an attacker can host a page that auto-submits this form, causing the victim's browser to perform the action without their consent.",
+      "remediation": "Implement the synchronizer-token pattern: issue a per-session (or per-request) unguessable token, embed it as a hidden field, and verify it server-side on every state-changing request. Set session cookies with 'SameSite=Lax' or 'Strict' as defense in depth.",
+      "owasp": "A01:2021 – Broken Access Control",
+      "cwe": "CWE-352",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/profile",
+        "payload": "(none)",
+        "detail": "Form fields found: email, bio — no token field present.",
+        "response_snippet": ""
+      }
+    },
+    {
+      "module": "headers",
+      "name": "Missing security header: Content-Security-Policy",
+      "severity": "Medium",
+      "confidence": "Certain",
+      "endpoint": "GET /",
+      "description": "The response does not set the 'Content-Security-Policy' header. Restricts which scripts/resources load — a key defense-in-depth control against XSS.",
+      "remediation": "Set the 'Content-Security-Policy' response header on all responses (ideally at the reverse proxy or framework middleware layer so coverage is uniform).",
+      "owasp": "A05:2021 – Security Misconfiguration",
+      "cwe": "CWE-693",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/",
+        "payload": "(none)",
+        "detail": "'Content-Security-Policy' not present in response headers.",
+        "response_snippet": ""
+      }
+    },
+    {
+      "module": "headers",
+      "name": "Missing security header: Strict-Transport-Security",
+      "severity": "Medium",
+      "confidence": "Certain",
+      "endpoint": "GET /",
+      "description": "The response does not set the 'Strict-Transport-Security' header. Forces HTTPS and prevents protocol-downgrade attacks.",
+      "remediation": "Set the 'Strict-Transport-Security' response header on all responses (ideally at the reverse proxy or framework middleware layer so coverage is uniform).",
+      "owasp": "A05:2021 – Security Misconfiguration",
+      "cwe": "CWE-693",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/",
+        "payload": "(none)",
+        "detail": "'Strict-Transport-Security' not present in response headers.",
+        "response_snippet": ""
+      }
+    },
+    {
+      "module": "csrf",
+      "name": "Session cookie without SameSite attribute",
+      "severity": "Low",
+      "confidence": "Certain",
+      "endpoint": "GET /",
+      "description": "The cookie 'session' appears to be a session cookie but is set without a 'SameSite' attribute. Browsers may then send it on cross-site requests, enabling CSRF.",
+      "remediation": "Set session cookies with 'SameSite=Lax' (or 'Strict'), 'Secure', and 'HttpOnly'. Combine with anti-CSRF tokens for state-changing endpoints.",
+      "owasp": "A05:2021 – Security Misconfiguration",
+      "cwe": "CWE-1275",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/",
+        "payload": "(none)",
+        "detail": "Set-Cookie: session=abc123; Path=/; HttpOnly",
+        "response_snippet": ""
+      }
+    },
+    {
+      "module": "headers",
+      "name": "Missing security header: X-Frame-Options",
+      "severity": "Low",
+      "confidence": "Certain",
+      "endpoint": "GET /",
+      "description": "The response does not set the 'X-Frame-Options' header. Prevents the page from being framed (clickjacking protection).",
+      "remediation": "Set the 'X-Frame-Options' response header on all responses (ideally at the reverse proxy or framework middleware layer so coverage is uniform).",
+      "owasp": "A05:2021 – Security Misconfiguration",
+      "cwe": "CWE-693",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/",
+        "payload": "(none)",
+        "detail": "'X-Frame-Options' not present in response headers.",
+        "response_snippet": ""
+      }
+    },
+    {
+      "module": "headers",
+      "name": "Missing security header: Referrer-Policy",
+      "severity": "Informational",
+      "confidence": "Certain",
+      "endpoint": "GET /",
+      "description": "The response does not set the 'Referrer-Policy' header. Controls how much referrer information is leaked to other origins.",
+      "remediation": "Set the 'Referrer-Policy' response header on all responses (ideally at the reverse proxy or framework middleware layer so coverage is uniform).",
+      "owasp": "A05:2021 – Security Misconfiguration",
+      "cwe": "CWE-693",
+      "evidence": {
+        "request_line": "GET http://127.0.0.1:62071/",
+        "payload": "(none)",
+        "detail": "'Referrer-Policy' not present in response headers.",
+        "response_snippet": ""
+      }
+    }
+  ],
+  "warnings": []
+}

